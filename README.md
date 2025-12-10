@@ -161,7 +161,18 @@ These routes allow:
 # Step 6: Create notify.blade.php (Generate Token + Send Notification)
 
 File: `resources/views/notify.blade.php`
+This page includes:
 
+- Button to generate FCM token  
+- Form to send notification (Token + Title + Body)  
+- Foreground notification popup  
+- Firebase initialization  
+- FCM token generation  
+- Service worker registration  
+
+Full blade code (exact implementation):
+
+```html
 <!doctype html>
 <html>
 <head>
@@ -169,12 +180,13 @@ File: `resources/views/notify.blade.php`
     <title>Send Firebase Notification</title>
 
     <style>
-        /* Basic styling for input + button */
-        body { font-family: Arial; padding: 20px; }
+        body { font-family: Arial, sans-serif; padding: 20px; }
         input { padding: 7px; margin-bottom: 10px; width: 400px; }
         button { padding: 8px 15px; cursor: pointer; }
+        .alert { padding: 10px; font-weight: bold; margin-bottom: 20px; }
+        .success { color: green; }
+        .error { color: red; }
 
-        /* Popup alert box for foreground notifications */
         #webAlert {
             display: none;
             position: fixed;
@@ -186,6 +198,7 @@ File: `resources/views/notify.blade.php`
             border-radius: 10px;
             box-shadow: 0 0 10px #000;
             z-index: 99999;
+            font-size: 15px;
         }
     </style>
 </head>
@@ -194,101 +207,86 @@ File: `resources/views/notify.blade.php`
 
 <h2>Send Firebase Notification</h2>
 
-<!-- SUCCESS message after sending notification -->
 @if(session('success'))
     <div class="alert success">{{ session('success') }}</div>
 @endif
 
-<!-- ERROR message if sending fails -->
 @if(session('error'))
     <div class="alert error">{{ session('error') }}</div>
 @endif
 
-<!-- Button to generate device/browser FCM token -->
 <button onclick="getFcmToken()">Generate Web FCM Token</button>
 
 <br><br>
 
-<!-- Form to send notification -->
 <form method="POST" action="/send-notification">
     @csrf
+    <div>
+        <label>Device Token</label><br>
+        <input id="tokenInput" type="text" name="token" required />
+    </div>
 
-    <!-- Device Token Field -->
-    <label>Device Token</label><br>
-    <input id="tokenInput" type="text" name="token" required />
+    <div>
+        <label>Title</label><br>
+        <input type="text" name="title" required />
+    </div>
 
-    <!-- Title -->
-    <label>Title</label><br>
-    <input type="text" name="title" required />
-
-    <!-- Body -->
-    <label>Body</label><br>
-    <input type="text" name="body" required />
+    <div>
+        <label>Body</label><br>
+        <input type="text" name="body" required />
+    </div>
 
     <button type="submit">Send Notification</button>
 </form>
 
-<!-- Foreground alert container -->
 <div id="webAlert"></div>
 
-<!-- Firebase SDK + Token Generation Script -->
 <script type="module">
-    // Import Firebase modules from CDN
     import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
     import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging.js";
 
-    // Your Firebase Web Config
     const firebaseConfig = {
         apiKey: "your_api_key",
         authDomain: "your_auth_domain",
         projectId: "your_project_id",
-        messagingSenderId: "your_sender_id",
-        appId: "your_app_id"
+        storageBucket: "your_storage_bucket",
+        messagingSenderId: "your_messaging_sender_id",
+        appId: "your_app_id",
+        measurementId: "your_measurement_id"
     };
 
-    // Initialize Firebase App
     const app = initializeApp(firebaseConfig);
-
-    // Initialize FCM Messaging
     const messaging = getMessaging(app);
 
-    // Generate FCM Token Function
     window.getFcmToken = function () {
-        // Ask permission for Notifications
         Notification.requestPermission().then((permission) => {
-
             if (permission === "granted") {
-                
-                // Fetch token using VAPID key
                 getToken(messaging, { vapidKey: "your_vapid_key" })
                     .then((token) => {
-                        document.getElementById("tokenInput").value = token; // show token in input box
+                        document.getElementById("tokenInput").value = token;
                         alert("Token Generated Successfully!");
                     })
-                    .catch(() => alert("Token generation failed"));
-            } 
-            else {
-                alert("Please allow notifications in your browser");
+                    .catch(() => alert("Failed to generate token!"));
+            } else {
+                alert("Please allow notification permissions.");
             }
         });
     };
 
-    // Receive notifications when browser tab is open (foreground)
     onMessage(messaging, (payload) => {
         const alertBox = document.getElementById("webAlert");
-        alertBox.innerHTML = `<b>${payload.notification.title}</b><br>${payload.notification.body}`;
+        alertBox.innerHTML = `<strong>${payload.notification.title}</strong><br>${payload.notification.body}`;
         alertBox.style.display = "block";
 
-        setTimeout(() => alertBox.style.display = "none", 15000);
+        setTimeout(() => alertBox.style.display = "none", 150000);
     });
 </script>
 
-<!-- Register service worker -->
 <script>
 if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/firebase-messaging-sw.js")
-        .then(res => console.log("Service worker registered"))
-        .catch(err => console.log("Service worker failed"));
+        .then(reg => console.log("Service Worker Registered:", reg))
+        .catch(err => console.log("Service Worker Error:", err));
 }
 </script>
 
