@@ -1,0 +1,165 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Send Firebase Notification</title>
+
+    <style>
+        /* Basic page styling */
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        input { padding: 7px; margin-bottom: 10px; width: 400px; }
+        button { padding: 8px 15px; cursor: pointer; }
+        
+        /* Styling for success and error alert messages */
+        .alert { padding: 10px; font-weight: bold; margin-bottom: 20px; }
+        .success { color: green; }
+        .error { color: red; }
+
+        /* Foreground notification popup box */
+        #webAlert {
+            display: none; /* Hidden by default, shown on foreground notifications */
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #333;
+            color: #fff;
+            padding: 15px 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px #000;
+            z-index: 99999; /* High z-index to appear above everything */
+            font-size: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h2>Send Firebase Notification</h2>
+
+    {{-- Display success message when session 'success' exists --}}
+    @if(session('success'))
+        <div class="alert success">
+            {{ session('success') }}
+        </div>
+    @endif
+
+    {{-- Display error message when session 'error' exists --}}
+    @if(session('error'))
+        <div class="alert error">
+            {{ session('error') }}
+        </div>
+    @endif
+
+    <br>
+
+    <!-- Button to trigger generation of Firebase Cloud Messaging (FCM) token -->
+    <button onclick="getFcmToken()">Generate Web FCM Token</button>
+
+    <br><br>
+
+    <!-- Form to send notification with token, title, and body fields -->
+    <form method="POST" action="/send-notification">
+        @csrf  <!-- Laravel CSRF token for form security -->
+
+        <div>
+            <label>Device Token</label><br>
+            <input id="tokenInput" type="text" name="token" required />
+        </div>
+
+        <div>
+            <label>Title</label><br>
+            <input type="text" name="title" required />
+        </div>
+
+        <div>
+            <label>Body</label><br>
+            <input type="text" name="body" required />
+        </div>
+
+        <div style="margin-top:10px">
+            <button type="submit">Send Notification</button>
+        </div>
+    </form>
+
+    <!-- Foreground notification popup (shown inside the page itself) -->
+    <div id="webAlert"></div>
+
+    <!-- Firebase Messaging Token Generation & Foreground Notifications -->
+    <script type="module">
+        // Import Firebase modules to initialize app and interact with messaging
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+        import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging.js";
+
+        // Your Firebase project configuration - replace with your real config values
+        const firebaseConfig = {
+            apiKey: "your_api_key",
+            authDomain: "your_auth_domain",
+            projectId: "your_project_id",
+            storageBucket: "your_storage_bucket",
+            messagingSenderId: "242230670462",  // example sender ID
+            appId: "your_app_id",
+            measurementId: "your_measurement_id"
+        };
+
+        // Initialize Firebase app and messaging service
+        const app = initializeApp(firebaseConfig);
+        const messaging = getMessaging(app);
+
+        // Function to request notification permission and generate FCM token for this browser
+        window.getFcmToken = function () {
+            Notification.requestPermission().then((permission) => {
+                if (permission === "granted") {
+                    // If permission granted, get token using your VAPID key (replace with your own)
+                    getToken(messaging, { vapidKey: "your_vapid_key" })
+                    .then((token) => {
+                        // Set the generated token in the input field for use
+                        document.getElementById("tokenInput").value = token;
+                        alert("Token Generated Successfully!");
+                        console.log("FCM Token:", token);
+                    })
+                    .catch((err) => {
+                        console.error("Token Error:", err);
+                        alert("Failed to generate token!");
+                    });
+                } else {
+                    alert("Please allow notification permissions.");
+                }
+            });
+        }
+
+        // Listen to push notifications when the page is in the foreground
+        onMessage(messaging, (payload) => {
+            console.log("Foreground Notification:", payload);
+
+            const title = payload.notification.title;
+            const body  = payload.notification.body;
+
+            const alertBox = document.getElementById("webAlert");
+
+            // Display notification info in the page's custom alert box
+            alertBox.innerHTML = `<strong>🔔 ${title}</strong><br>${body}`;
+            alertBox.style.display = "block";
+
+            // Automatically hide the alert box after 150 seconds (2.5 minutes)
+            setTimeout(() => {
+                alertBox.style.display = "none";
+            }, 150000);
+        });
+    </script>
+
+    <!-- Service worker for background notifications -->
+    <script>
+        // Register service worker file for handling background notifications
+        if ("serviceWorker" in navigator) {
+            navigator.serviceWorker.register("/firebase-messaging-sw.js")
+                .then((registration) => {
+                    console.log("🔥 Service Worker Registered:", registration);
+                })
+                .catch((err) => {
+                    console.log("❌ Service Worker Registration Failed:", err);
+                });
+        }
+    </script>
+
+</body>
+</html>
