@@ -1,59 +1,388 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# PHP_Laravel12_Notification_Send
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+This documentation explains how to send push notifications from Laravel 12 using Firebase Cloud Messaging (FCM).  
+It includes:
 
-## About Laravel
+- Firebase project setup  
+- Web FCM token generation  
+- Foreground & background notification handling  
+- Custom service worker  
+- Laravel controller + routes  
+- Blade form to send notifications  
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+This README follows step-by-step exactly as shown in the implementation.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+---
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+# Step 1: Create Firebase Project and Web App
 
-## Learning Laravel
+1. Go to **Firebase Console**  
+2. Create a **new project**  
+3. Add a **Web App** inside Firebase project  
+4. Firebase will generate your Web App SDK configuration (apiKey, authDomain, projectId etc.)  
+5. Save these values — they will be used inside Laravel.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+---
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+# Step 2: Install Laravel 12
 
-## Laravel Sponsors
+Create a fresh Laravel application:
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+```
+composer create-project --prefer-dist laravel/laravel blogFirebase
+```
 
-### Premium Partners
+---
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+# Step 3: Create Authentication (Laravel UI)
 
-## Contributing
+Install Laravel UI:
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```
+composer require laravel/ui
+```
 
-## Code of Conduct
+Generate Bootstrap-based auth scaffolding:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```
+php artisan ui bootstrap --auth
+npm install
+npm run dev
+```
 
-## Security Vulnerabilities
+This generates:
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+- Login  
+- Register  
+- Dashboard  
 
-## License
+---
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+# Step 4: Create NotificationController
+
+Run:
+
+```
+php artisan make:controller NotificationController
+```
+
+Add FCM logic:
+
+```php
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Services\FirebaseService;
+use Illuminate\Http\Request;
+
+class NotificationController extends Controller
+{
+    // Load the notification form page
+    public function showForm()
+    {
+        return view('notify'); // shows form to generate token & send notifications
+    }
+
+    // Send message to Firebase Cloud Messaging
+    public function sendFirebase(Request $request, FirebaseService $firebase)
+    {
+        // Validate incoming form inputs
+        $request->validate([
+            'token' => 'required|string',   // FCM device token of the browser
+            'title' => 'required|string',   // Notification title
+            'body'  => 'required|string',   // Notification body text
+        ]);
+
+        // Call FirebaseService to send the actual notification
+        $result = $firebase->send(
+            $request->token,   // Target device token
+            $request->title,   // Notification title
+            $request->body     // Notification content
+        );
+
+        // If Firebase returned a successful name key → Notification delivered
+        if (isset($result['name'])) {
+            return back()->with('success', 'Notification Sent Successfully!');
+        }
+
+        // If Firebase responded with an error message
+        if (isset($result['error'])) {
+            return back()->with('error', 'Firebase Error: ' . $result['error']['message']);
+        }
+
+        // Catch any unknown error
+        return back()->with('error', 'Failed to send notification! Unknown error.');
+    }
+}
+```
+
+---
+
+## Add Firebase Keys to `.env`
+
+```
+FIREBASE_SERVER_KEY=your_server_key
+
+FIREBASE_API_KEY=your_api_key
+FIREBASE_AUTH_DOMAIN=your_auth_domain
+FIREBASE_PROJECT_ID=your_project_id
+FIREBASE_MESSAGING_SENDER_ID=your_messaging_sender_id
+FIREBASE_APP_ID=your_app_id
+FCM_VAPID_KEY=your_vapid_key
+
+FIREBASE_CREDENTIALS=your_firebase_credentials_json_path
+```
+
+---
+
+# Step 5: Add Routes
+
+Inside `routes/web.php`:
+
+```php
+use App\Http\Controllers\NotificationController;
+
+Route::get('/notify', [NotificationController::class, 'showForm']);
+Route::post('/send-notification', [NotificationController::class, 'sendFirebase']);
+
+Route::get('/', function () {
+    return view('welcome');
+});
+```
+
+These routes allow:
+
+- Loading FCM token generator & notification form  
+- Sending push message from Laravel  
+
+---
+
+# Step 6: Create notify.blade.php (Generate Token + Send Notification)
+
+File: `resources/views/notify.blade.php`
+
+<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Send Firebase Notification</title>
+
+    <style>
+        /* Basic styling for input + button */
+        body { font-family: Arial; padding: 20px; }
+        input { padding: 7px; margin-bottom: 10px; width: 400px; }
+        button { padding: 8px 15px; cursor: pointer; }
+
+        /* Popup alert box for foreground notifications */
+        #webAlert {
+            display: none;
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #333;
+            color: #fff;
+            padding: 15px 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px #000;
+            z-index: 99999;
+        }
+    </style>
+</head>
+
+<body>
+
+<h2>Send Firebase Notification</h2>
+
+<!-- SUCCESS message after sending notification -->
+@if(session('success'))
+    <div class="alert success">{{ session('success') }}</div>
+@endif
+
+<!-- ERROR message if sending fails -->
+@if(session('error'))
+    <div class="alert error">{{ session('error') }}</div>
+@endif
+
+<!-- Button to generate device/browser FCM token -->
+<button onclick="getFcmToken()">Generate Web FCM Token</button>
+
+<br><br>
+
+<!-- Form to send notification -->
+<form method="POST" action="/send-notification">
+    @csrf
+
+    <!-- Device Token Field -->
+    <label>Device Token</label><br>
+    <input id="tokenInput" type="text" name="token" required />
+
+    <!-- Title -->
+    <label>Title</label><br>
+    <input type="text" name="title" required />
+
+    <!-- Body -->
+    <label>Body</label><br>
+    <input type="text" name="body" required />
+
+    <button type="submit">Send Notification</button>
+</form>
+
+<!-- Foreground alert container -->
+<div id="webAlert"></div>
+
+<!-- Firebase SDK + Token Generation Script -->
+<script type="module">
+    // Import Firebase modules from CDN
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+    import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging.js";
+
+    // Your Firebase Web Config
+    const firebaseConfig = {
+        apiKey: "your_api_key",
+        authDomain: "your_auth_domain",
+        projectId: "your_project_id",
+        messagingSenderId: "your_sender_id",
+        appId: "your_app_id"
+    };
+
+    // Initialize Firebase App
+    const app = initializeApp(firebaseConfig);
+
+    // Initialize FCM Messaging
+    const messaging = getMessaging(app);
+
+    // Generate FCM Token Function
+    window.getFcmToken = function () {
+        // Ask permission for Notifications
+        Notification.requestPermission().then((permission) => {
+
+            if (permission === "granted") {
+                
+                // Fetch token using VAPID key
+                getToken(messaging, { vapidKey: "your_vapid_key" })
+                    .then((token) => {
+                        document.getElementById("tokenInput").value = token; // show token in input box
+                        alert("Token Generated Successfully!");
+                    })
+                    .catch(() => alert("Token generation failed"));
+            } 
+            else {
+                alert("Please allow notifications in your browser");
+            }
+        });
+    };
+
+    // Receive notifications when browser tab is open (foreground)
+    onMessage(messaging, (payload) => {
+        const alertBox = document.getElementById("webAlert");
+        alertBox.innerHTML = `<b>${payload.notification.title}</b><br>${payload.notification.body}`;
+        alertBox.style.display = "block";
+
+        setTimeout(() => alertBox.style.display = "none", 15000);
+    });
+</script>
+
+<!-- Register service worker -->
+<script>
+if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/firebase-messaging-sw.js")
+        .then(res => console.log("Service worker registered"))
+        .catch(err => console.log("Service worker failed"));
+}
+</script>
+
+</body>
+</html>
+```
+
+---
+
+# Step 7: Create firebase-messaging-sw.js
+
+Create the file in:
+
+```
+public/firebase-messaging-sw.js
+```
+
+Add:
+
+```js
+// Import Firebase libraries for service worker
+importScripts("https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js");
+importScripts("https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js");
+
+// Initialize Firebase inside the Service Worker
+firebase.initializeApp({
+    apiKey: "your_api_key",
+    authDomain: "your_auth_domain",
+    projectId: "your_project_id",
+    storageBucket: "your_storage_bucket",
+    messagingSenderId: "your_sender_id",
+    appId: "your_app_id"
+});
+
+// Initialize FCM messaging inside SW
+const messaging = firebase.messaging();
+
+// Listen for messages when browser is CLOSED or IN BACKGROUND
+messaging.onBackgroundMessage(function(payload) {
+
+    // Notification title & body from FCM payload
+    const notificationTitle = payload.notification.title;
+    const notificationOptions = {
+        body: payload.notification.body,
+        icon: "/favicon.ico" // optional icon
+    };
+
+    // Display notification
+    self.registration.showNotification(notificationTitle, notificationOptions);
+});
+
+---
+
+# Step 8: Create Firebase Credentials File
+
+Create folder:
+
+```
+storage/firebase/firebase_credentials.json
+```
+
+Add credentials:
+
+```json
+{
+  "type": "your_type",
+  "project_id": "your_project_id",
+  "private_key_id": "your_private_key_id",
+  "private_key": "your_private_key",
+  "client_email": "your_client_email",
+  "client_id": "your_client_id",
+  "auth_uri": "your_auth_uri",
+  "token_uri": "your_token_uri",
+  "auth_provider_x509_cert_url": "your_auth_provider_x509_cert_url",
+  "client_x509_cert_url": "your_client_x509_cert_url",
+  "universe_domain": "your_universe_domain"
+}
+```
+
+---
+
+# Final Step: Run Project
+
+Start:
+
+```
+php artisan serve
+```
+
+Open in browser:
+
+```
+http://127.0.0.1:8000/notify
+```
+
+<img width="1715" height="896" alt="image" src="https://github.com/user-attachments/assets/b8937805-e76f-4cd6-a131-abced14bf7ef" />
+<img width="1913" height="809" alt="image" src="https://github.com/user-attachments/assets/c3254c36-9558-4137-bcbc-2f99a0d79a8a" />
