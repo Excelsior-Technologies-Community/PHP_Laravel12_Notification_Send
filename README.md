@@ -23,6 +23,8 @@ This README follows step-by-step exactly as shown in the implementation.
 5. Save these values — they will be used inside Laravel.
 
 ---
+# Open Firebase ->Go Project Setting-> Go General ->your All Key And Id's Here
+<img width="1102" height="806" alt="image" src="https://github.com/user-attachments/assets/ca4e4897-2943-435c-98c1-30aa5920be53" />
 
 # Step 2: Install Laravel 12
 
@@ -118,8 +120,10 @@ class NotificationController extends Controller
 ```
 
 ---
+# Open Firebase Console ->Go Project Setting ->Go Cloude Messaging->Your Vapid key here
+<img width="1357" height="848" alt="image" src="https://github.com/user-attachments/assets/c29721ad-dfa9-4031-b821-b302656e0fbc" />
 
-## Add Firebase Keys to `.env`file
+## Add Firebase AllKeys and Id's Paste to `.env`file
 
 ```
 FIREBASE_SERVER_KEY=your_server_key
@@ -159,6 +163,10 @@ These routes allow:
 ---
 
 # Step 6: Create notify.blade.php (Generate Token + Send Notification)
+# Paste Your vapid key 
+```html
+ getToken(messaging, { vapidKey: "your_vapid_key" })  This Line
+``` 
 
 File: `resources/views/notify.blade.php`
 This page includes:
@@ -296,7 +304,7 @@ if ("serviceWorker" in navigator) {
 
 ---
 
-# Step 7: Create firebase-messaging-sw.js
+# Step 7: Create firebase-messaging-sw.js and Paste Your ALL Id's and Keys
 
 Create the file in:
 
@@ -340,14 +348,19 @@ messaging.onBackgroundMessage(function(payload) {
 
 ---
 
-# Step 8: Create Firebase Credentials File
-# Open Firebase console->Go Project Setting ->Go Service Account -> last Generate private Key
-# Then all Key Paste this Folder
-Create folder:
+```
+ # Step 8: Create Firebase Credentials File
+ # Open Firebase console->Go Project Setting ->Go Service Account -> last Generate private Key download
+#  Then all Key Paste this Folder
+<img width="1454" height="902" alt="image" src="https://github.com/user-attachments/assets/b372f83c-bc0b-4162-bf99-739d08fcf5ee" />
 
-```
-storage/app/firebase_credentials.json
-```
+# Create folder for Your Download key generate folder like
+<img width="444" height="55" alt="image" src="https://github.com/user-attachments/assets/5e7a832e-f8f9-418f-b941-96800e64cf49" />
+
+
+# Then Folder Create Storage/app/notification-e46ae-firebase-adminsdk-fbsvc-aab34b2f79.json
+
+
 
 Add credentials:
 
@@ -365,10 +378,9 @@ Add credentials:
   "client_x509_cert_url": "your_client_x509_cert_url",
   "universe_domain": "your_universe_domain"
 }
+
+
 ```
-
----
-
 # Final Step: Run Project
 
 Start:
