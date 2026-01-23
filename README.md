@@ -119,7 +119,7 @@ class NotificationController extends Controller
 
 ---
 
-## Add Firebase Keys to `.env`
+## Add Firebase Keys to `.env`file
 
 ```
 FIREBASE_SERVER_KEY=your_server_key
@@ -341,11 +341,12 @@ messaging.onBackgroundMessage(function(payload) {
 ---
 
 # Step 8: Create Firebase Credentials File
-
+# Open Firebase console->Go Project Setting ->Go Service Account -> last Generate private Key
+# Then all Key Paste this Folder
 Create folder:
 
 ```
-storage/firebase/firebase_credentials.json
+storage/app/firebase_credentials.json
 ```
 
 Add credentials:
