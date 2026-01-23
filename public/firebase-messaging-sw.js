@@ -2,13 +2,13 @@ importScripts("https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"
 importScripts("https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js");
 
 firebase.initializeApp({
-    apiKey: "your_api_key",
-            authDomain: "your_auth_domain",
-            projectId: "your_project_id",
-            storageBucket: "your_storage_bucket",
-            messagingSenderId: "242230670462",
-            appId: "your_app_id",
-            measurementId: "your_measurement_id"
+    apiKey: "Your_API_Key",
+    authDomain: "Your_Auth_Domain",
+    projectId: "Your_Project_ID",
+    storageBucket: "Your_Storage_Bucket", 
+    messagingSenderId: "Your_Messaging_Sender_ID",
+    appId: "Your_App_ID",
+    measurementId: "Your_Measurement_ID"
 });
 
 const messaging = firebase.messaging();

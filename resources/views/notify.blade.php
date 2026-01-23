@@ -92,14 +92,16 @@
 
         // Your Firebase project configuration - replace with your real config values
         const firebaseConfig = {
-            apiKey: "your_api_key",
-            authDomain: "your_auth_domain",
-            projectId: "your_project_id",
-            storageBucket: "your_storage_bucket",
-            messagingSenderId: "242230670462",  // example sender ID
-            appId: "your_app_id",
-            measurementId: "your_measurement_id"
+            apiKey: "Your_API_Key",
+            authDomain: "Your_Auth_Domain",
+            projectId: "Your_Project_ID",
+            storageBucket: "Your_Storage_Bucket",
+            messagingSenderId: "Your_Messaging_Sender_ID",  // example sender ID
+            appId: "Your_App_ID",
+            measurementId: "Your_Measurement_ID"
         };
+       
+
 
         // Initialize Firebase app and messaging service
         const app = initializeApp(firebaseConfig);
@@ -110,7 +112,7 @@
             Notification.requestPermission().then((permission) => {
                 if (permission === "granted") {
                     // If permission granted, get token using your VAPID key (replace with your own)
-                    getToken(messaging, { vapidKey: "your_vapid_key" })
+                    getToken(messaging, { vapidKey: "your_vapid_key_here" })
                     .then((token) => {
                         // Set the generated token in the input field for use
                         document.getElementById("tokenInput").value = token;
