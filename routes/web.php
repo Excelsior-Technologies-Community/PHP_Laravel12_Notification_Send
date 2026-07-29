@@ -1,6 +1,8 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AdminAuthController;
+use App\Http\Controllers\AdminNotificationController;
 use App\Http\Controllers\NotificationController;
 
 /**
@@ -35,4 +37,30 @@ Route::post('/send-notification', [NotificationController::class, 'sendFirebase'
  */
 Route::get('/', function () {
     return view('welcome');
+});
+
+
+Route::get('/admin/login', [AdminAuthController::class, 'showLogin'])->name('login');
+
+Route::post('/admin/login', [AdminAuthController::class, 'login']);
+
+Route::post('/admin/logout', [AdminAuthController::class, 'logout'])->name('logout');
+
+
+/**
+ * ---------------------------------------------------------
+ * Admin Notification Panel Routes
+ * ---------------------------------------------------------
+ * Admin panel for sending notifications, viewing history,
+ * analytics, and managing user preferences.
+ */
+Route::prefix('admin/notifications')->name('admin.notifications.')->middleware('auth')->group(function () {
+    Route::get('/', [AdminNotificationController::class, 'index'])->name('send');
+    Route::post('/send', [AdminNotificationController::class, 'send'])->name('send.post');
+    Route::get('/history', [AdminNotificationController::class, 'history'])->name('history');
+    Route::get('/analytics', [AdminNotificationController::class, 'analytics'])->name('analytics');
+    Route::get('/preferences', [AdminNotificationController::class, 'preferences'])->name('preferences');
+    Route::post('/preferences', [AdminNotificationController::class, 'updatePreference'])->name('preferences.update');
+    Route::get('/{notification}', [AdminNotificationController::class, 'show'])->name('show');
+    Route::post('/{notification}/resend', [AdminNotificationController::class, 'resend'])->name('resend');
 });
