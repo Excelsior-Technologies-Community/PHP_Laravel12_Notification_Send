@@ -34,6 +34,14 @@
 
 <body>
 
+    <div style="background: #1a73e8; padding: 10px 20px; border-radius: 6px; margin-bottom: 20px; display: flex; gap: 15px; flex-wrap: wrap;">
+        <a href="{{ url('/notify') }}" style="color: white; text-decoration: none; font-weight: 600;">Send Notification</a>
+        <a href="{{ url('/admin/notifications') }}" style="color: white; text-decoration: none;">Admin Panel</a>
+        <a href="{{ url('/admin/notifications/history') }}" style="color: white; text-decoration: none;">History</a>
+        <a href="{{ url('/admin/notifications/analytics') }}" style="color: white; text-decoration: none;">Analytics</a>
+        <a href="{{ url('/admin/notifications/preferences') }}" style="color: white; text-decoration: none;">Preferences</a>
+    </div>
+
     <h2>Send Firebase Notification</h2>
 
     {{-- Display success message when session 'success' exists --}}
