@@ -24,12 +24,16 @@ class Notification extends Model
         'read_count',
         'created_by',
         'sent_at',
+        'scheduled_at',
+        'started_at',
     ];
 
     protected $casts = [
         'action_buttons' => 'array',
         'data_payload' => 'array',
         'sent_at' => 'datetime',
+        'scheduled_at' => 'datetime',
+        'started_at' => 'datetime',
     ];
 
     public function logs()

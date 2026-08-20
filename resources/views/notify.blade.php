@@ -99,41 +99,86 @@
         import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging.js";
 
         // Your Firebase project configuration - replace with your real config values
-        const firebaseConfig = {
-            apiKey: "your_api_key",
-            authDomain: "your_auth_domain",
-            projectId: "your_project_id",
-            storageBucket: "your_storage_bucket",
-            messagingSenderId: "242230670462",  // example sender ID
-            appId: "your_app_id",
-            measurementId: "your_measurement_id"
-        };
+const firebaseConfig = {
+  apiKey: "AIzaSyBCTKLbmGn8_MfIoYATbPIEq4hE9YkeUYQ",
+  authDomain: "laravel-notification-app-9a330.firebaseapp.com",
+  projectId: "laravel-notification-app-9a330",
+  storageBucket: "laravel-notification-app-9a330.firebasestorage.app",
+  messagingSenderId: "392377549606",
+  appId: "1:392377549606:web:73a79ee271c5c109c237e7",
+  measurementId: "G-WCCLR2J51D"
+};
 
         // Initialize Firebase app and messaging service
         const app = initializeApp(firebaseConfig);
         const messaging = getMessaging(app);
 
         // Function to request notification permission and generate FCM token for this browser
-        window.getFcmToken = function () {
-            Notification.requestPermission().then((permission) => {
-                if (permission === "granted") {
-                    // If permission granted, get token using your VAPID key (replace with your own)
-                    getToken(messaging, { vapidKey: "your_vapid_key" })
-                    .then((token) => {
-                        // Set the generated token in the input field for use
-                        document.getElementById("tokenInput").value = token;
-                        alert("Token Generated Successfully!");
-                        console.log("FCM Token:", token);
+window.getFcmToken = function () {
+
+    Notification.requestPermission().then((permission) => {
+
+        if (permission === "granted") {
+
+            getToken(messaging, {
+                vapidKey: "BFGEIpY_LC2Z156LFv8pj8gTwwdBOdmdIDzErjaV5sMN0ISUFIjSK_JXbXrJDXmTAyM1-NxVdBrpkKE8tdat3zk"
+            })
+            .then((token) => {
+
+                // Show token in input
+                document.getElementById("tokenInput").value = token;
+
+                console.log("FCM Token:", token);
+
+                // Save token in users.fcm_token
+                fetch("/save-fcm-token", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRF-TOKEN": "{{ csrf_token() }}",
+                        "Accept": "application/json"
+                    },
+                    body: JSON.stringify({
+                        token: token
                     })
-                    .catch((err) => {
-                        console.error("Token Error:", err);
-                        alert("Failed to generate token!");
-                    });
-                } else {
-                    alert("Please allow notification permissions.");
-                }
+                })
+                .then(response => response.json())
+                .then(data => {
+
+                    if (data.success) {
+                        alert("FCM Token Generated and Saved Successfully!");
+                    } else {
+                        alert("Token generated but failed to save.");
+                        console.error(data);
+                    }
+
+                })
+                .catch(error => {
+
+                    console.error("Token save error:", error);
+
+                    alert(
+                        "Token generated but could not be saved."
+                    );
+                });
+
+            })
+            .catch((err) => {
+
+                console.error("Token Error:", err);
+
+                alert("Failed to generate token!");
             });
+
+        } else {
+
+            alert("Please allow notification permissions.");
+
         }
+
+    });
+
+}
 
         // Listen to push notifications when the page is in the foreground
         onMessage(messaging, (payload) => {
