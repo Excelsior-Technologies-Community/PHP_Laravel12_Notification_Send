@@ -16,6 +16,17 @@ use App\Http\Controllers\NotificationController;
  */
 Route::get('/notify', [NotificationController::class, 'showForm']);
 
+/**
+ * ---------------------------------------------------------
+ * Save Firebase FCM Token
+ * ---------------------------------------------------------
+ * Saves the browser's FCM token to the logged-in user's
+ * fcm_token column.
+ */
+Route::post('/save-fcm-token', [NotificationController::class, 'saveToken'])
+    ->middleware('auth');
+
+
 
 /**
  * ---------------------------------------------------------
