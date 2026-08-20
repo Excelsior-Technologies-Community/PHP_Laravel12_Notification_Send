@@ -1,10 +1,15 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Notification History - Admin Panel</title>
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+    <title>Notification History</title>
 
     <style>
         * {
@@ -14,147 +19,110 @@
         }
 
         body {
-            font-family: 'Segoe UI', sans-serif;
+            font-family: 'Segoe UI', Arial, sans-serif;
             background: #f0f2f5;
-            padding: 20px;
+            padding: 25px;
+            color: #1f2937;
         }
 
         .container {
-            max-width: 1200px;
-            margin: 0 auto;
+            max-width: 1250px;
+            margin: auto;
         }
 
         .header {
-            background: #1a73e8;
+            background: linear-gradient(135deg,
+                    #1a73e8,
+                    #1557b0);
             color: white;
-            padding: 20px 30px;
-            border-radius: 10px 10px 0 0;
+            padding: 25px 30px;
+            border-radius: 14px 14px 0 0;
         }
 
         .header h1 {
-            font-size: 24px;
+            font-size: 26px;
+        }
+
+        .header p {
+            margin-top: 5px;
+            opacity: .85;
         }
 
         .header a {
             color: white;
             text-decoration: none;
-            margin-right: 15px;
+            margin-right: 18px;
             font-size: 14px;
         }
 
-        .header a:hover {
-            text-decoration: underline;
-        }
-
-        .table-container {
+        .content {
             background: white;
-            padding: 20px;
-            border-radius: 0 0 10px 10px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-            overflow-x: auto;
+            padding: 25px;
+            border-radius: 0 0 14px 14px;
+            box-shadow: 0 5px 25px rgba(0, 0, 0, .08);
         }
 
-        /* Stats */
-
-        .stats {
-            display: flex;
-            gap: 15px;
-            margin-bottom: 20px;
-            flex-wrap: wrap;
-        }
-
-        .stat-card {
-            background: white;
-            padding: 15px 20px;
+        .alert {
+            padding: 13px 16px;
             border-radius: 8px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-            flex: 1;
-            min-width: 150px;
-            border: 1px solid #eee;
+            margin-bottom: 20px;
         }
 
-        .stat-card .number {
-            font-size: 28px;
-            font-weight: 700;
-            color: #1a73e8;
+        .success {
+            background: #dcfce7;
+            color: #166534;
         }
 
-        .stat-card .label {
-            font-size: 12px;
-            color: #888;
-            text-transform: uppercase;
-            margin-top: 3px;
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
         }
 
-        /* Search and Filters */
-
-        .filter-box {
-            background: #f8f9fa;
-            border: 1px solid #e1e5e9;
+        .filters {
+            background: #f8fafc;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
             padding: 18px;
-            border-radius: 8px;
             margin-bottom: 20px;
         }
 
-        .filter-title {
-            font-size: 16px;
-            font-weight: 600;
-            color: #333;
-            margin-bottom: 15px;
-        }
-
-        .filter-form {
+        .filter-grid {
             display: grid;
-            grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
-            gap: 12px;
-            align-items: end;
+            grid-template-columns:
+                2fr 1fr 1fr 1fr 1fr;
+            gap: 10px;
         }
 
-        .filter-group {
-            display: flex;
-            flex-direction: column;
-        }
-
-        .filter-group label {
-            font-size: 12px;
-            font-weight: 600;
-            color: #555;
-            margin-bottom: 5px;
-        }
-
-        .filter-form input,
-        .filter-form select {
+        input,
+        select {
             width: 100%;
-            padding: 9px 10px;
-            border: 1px solid #d5d9dd;
-            border-radius: 6px;
-            font-size: 13px;
-            background: white;
-        }
-
-        .filter-form input:focus,
-        .filter-form select:focus {
+            padding: 10px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 7px;
             outline: none;
-            border-color: #1a73e8;
-            box-shadow: 0 0 0 2px rgba(26,115,232,0.1);
         }
 
-        .filter-actions {
+        input:focus,
+        select:focus {
+            border-color: #1a73e8;
+        }
+
+        .filter-buttons {
+            margin-top: 12px;
             display: flex;
             gap: 8px;
-            margin-top: 12px;
             flex-wrap: wrap;
         }
 
         .btn {
-            padding: 8px 16px;
             border: none;
-            border-radius: 6px;
+            padding: 9px 15px;
+            border-radius: 7px;
             cursor: pointer;
-            font-size: 13px;
-            font-weight: 600;
             text-decoration: none;
             display: inline-block;
+            font-weight: 600;
+            font-size: 13px;
         }
 
         .btn-primary {
@@ -162,785 +130,775 @@
             color: white;
         }
 
-        .btn-primary:hover {
-            background: #1557b0;
+        .btn-success {
+            background: #16a34a;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #dc2626;
+            color: white;
+        }
+
+        .btn-warning {
+            background: #f59e0b;
+            color: white;
         }
 
         .btn-secondary {
-            background: #6c757d;
+            background: #6b7280;
             color: white;
         }
 
-        .btn-secondary:hover {
-            background: #5a6268;
-        }
-
-        .btn-success {
-            background: #28a745;
+        .btn-purple {
+            background: #7c3aed;
             color: white;
         }
 
-        .btn-success:hover {
-            background: #218838;
-        }
-
-        .btn-sm {
-            padding: 4px 10px;
-            font-size: 12px;
-        }
-
-        /* Active filter information */
-
-        .filter-summary {
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
             margin-bottom: 15px;
-            font-size: 13px;
-            color: #666;
+            gap: 10px;
+            flex-wrap: wrap;
         }
 
-        .filter-summary strong {
-            color: #333;
+        .bulk-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
         }
 
-        /* Table */
+        .table-wrapper {
+            overflow-x: auto;
+        }
 
         table {
             width: 100%;
             border-collapse: collapse;
+            min-width: 1000px;
         }
 
         th,
         td {
-            padding: 12px 15px;
+            padding: 12px;
             text-align: left;
-            border-bottom: 1px solid #eee;
-        }
-
-        th {
-            background: #f8f9fa;
-            font-weight: 600;
-            color: #333;
-            font-size: 12px;
-            text-transform: uppercase;
-            white-space: nowrap;
-        }
-
-        td {
+            border-bottom: 1px solid #edf0f3;
             font-size: 13px;
         }
 
-        tr:hover {
-            background: #f8f9fa;
+        th {
+            background: #f8fafc;
+            font-weight: 700;
         }
 
-        /* Badges */
+        tr:hover td {
+            background: #fafafa;
+        }
+
+        .checkbox {
+            width: 16px;
+            height: 16px;
+        }
 
         .badge {
-            padding: 4px 10px;
-            border-radius: 12px;
-            font-size: 12px;
-            font-weight: 600;
             display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
         }
 
-        .badge-success {
-            background: #d4edda;
-            color: #155724;
+        .sent {
+            background: #dcfce7;
+            color: #166534;
         }
 
-        .badge-danger {
-            background: #f8d7da;
-            color: #721c24;
+        .failed {
+            background: #fee2e2;
+            color: #991b1b;
         }
 
-        .badge-warning {
-            background: #fff3cd;
-            color: #856404;
+        .pending {
+            background: #fef3c7;
+            color: #92400e;
         }
 
-        .badge-info {
-            background: #d1ecf1;
-            color: #0c5460;
+        .scheduled {
+            background: #dbeafe;
+            color: #1d4ed8;
         }
 
-        .badge-secondary {
-            background: #e2e3e5;
-            color: #383d41;
+        .cancelled {
+            background: #e5e7eb;
+            color: #374151;
         }
 
-        /* Empty state */
-
-        .empty-state {
-            text-align: center;
-            padding: 50px 20px;
-            color: #777;
+        .actions {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
         }
 
-        .empty-state h3 {
-            color: #555;
-            margin-bottom: 8px;
-        }
-
-        /* Pagination */
-
-        .pagination-wrapper {
+        .pagination {
             margin-top: 20px;
         }
 
-        .pagination-wrapper nav {
-            display: flex;
-            justify-content: center;
+        .pagination a,
+        .pagination span {
+            display: inline-block;
+            padding: 7px 11px;
+            margin-right: 4px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            text-decoration: none;
         }
 
-        /* Responsive */
+        .pagination .active {
+            background: #1a73e8;
+            color: white;
+        }
 
-        @media (max-width: 1000px) {
-            .filter-form {
-                grid-template-columns: repeat(2, 1fr);
+        @media(max-width: 900px) {
+
+            .filter-grid {
+                grid-template-columns: 1fr 1fr;
             }
+
         }
 
-        @media (max-width: 600px) {
+        @media(max-width: 600px) {
+
             body {
                 padding: 10px;
             }
 
-            .header {
-                padding: 18px;
+            .content {
+                padding: 15px;
             }
 
-            .table-container {
-                padding: 12px;
-            }
-
-            .filter-form {
+            .filter-grid {
                 grid-template-columns: 1fr;
             }
 
-            .stats {
-                flex-direction: column;
-            }
         }
     </style>
+
 </head>
+
 
 <body>
 
-<div class="container">
+    <div class="container">
 
-    {{-- Header --}}
-    <div class="header">
+        <div class="header">
 
-        <h1>Notification History</h1>
+            <h1>
+                Notification History
+            </h1>
 
-        <div style="margin-top: 10px;">
+            <p>
+                Search, filter, export and manage notifications.
+            </p>
 
-            <a href="{{ url('/admin/notifications') }}">
-                Send
-            </a>
+            <div style="margin-top:15px;">
 
-            <a href="{{ url('/admin/notifications/history') }}">
-                History
-            </a>
+                <a href="{{ url('/admin/notifications') }}">
+                    Send
+                </a>
 
-            <a href="{{ url('/admin/notifications/analytics') }}">
-                Analytics
-            </a>
+                <a href="{{ url('/admin/notifications/history') }}">
+                    History
+                </a>
 
-            <a href="{{ url('/admin/notifications/preferences') }}">
-                Preferences
-            </a>
+                <a href="{{ url('/admin/notifications/analytics') }}">
+                    Analytics
+                </a>
 
-        </div>
+                <a href="{{ url('/admin/notifications/preferences') }}">
+                    Preferences
+                </a>
 
-    </div>
-
-
-    <div class="table-container">
-
-        {{-- Statistics --}}
-        <div class="stats">
-
-            <div class="stat-card">
-                <div class="number">
-                    {{ $notifications->total() }}
-                </div>
-
-                <div class="label">
-                    Matching Notifications
-                </div>
-            </div>
-
-
-            <div class="stat-card">
-                <div class="number">
-                    {{ $notifications->where('status', 'sent')->count() }}
-                </div>
-
-                <div class="label">
-                    Sent On Current Page
-                </div>
-            </div>
-
-
-            <div class="stat-card">
-                <div class="number">
-                    {{ $notifications->where('status', 'pending')->count() }}
-                </div>
-
-                <div class="label">
-                    Pending On Current Page
-                </div>
-            </div>
-
-
-            <div class="stat-card">
-                <div class="number">
-                    {{ $notifications->where('status', 'failed')->count() }}
-                </div>
-
-                <div class="label">
-                    Failed On Current Page
-                </div>
             </div>
 
         </div>
 
 
-        {{-- Advanced Search & Filters --}}
-        <div class="filter-box">
+        <div class="content">
 
-            <div class="filter-title">
-                🔎 Advanced Notification Search & Filtering
+
+            @if(session('success'))
+
+            <div class="alert success">
+                {{ session('success') }}
             </div>
 
+            @endif
 
-            <form method="GET"
-                  action="{{ url('/admin/notifications/history') }}">
 
-                <div class="filter-form">
+            @if(session('error'))
 
-                    {{-- Search --}}
-                    <div class="filter-group">
+            <div class="alert error">
+                {{ session('error') }}
+            </div>
 
-                        <label for="search">
-                            Search
-                        </label>
+            @endif
+
+
+            {{-- FILTERS --}}
+
+            <div class="filters">
+
+                <form
+                    method="GET"
+                    action="{{ route('admin.notifications.history') }}">
+
+                    <div class="filter-grid">
 
                         <input
                             type="text"
-                            id="search"
                             name="search"
-                            value="{{ request('search') }}"
-                            placeholder="Search title or message..."
-                        >
-
-                    </div>
+                            placeholder="Search title or body..."
+                            value="{{ request('search') }}">
 
 
-                    {{-- Status --}}
-                    <div class="filter-group">
-
-                        <label for="status">
-                            Status
-                        </label>
-
-                        <select name="status" id="status">
+                        <select name="status">
 
                             <option value="">
-                                All Statuses
+                                All Status
                             </option>
 
-                            <option value="sent"
-                                {{ request('status') === 'sent' ? 'selected' : '' }}>
+                            <option
+                                value="sent"
+                                {{ request('status') === 'sent'
+                                ? 'selected'
+                                : '' }}>
                                 Sent
                             </option>
 
-                            <option value="pending"
-                                {{ request('status') === 'pending' ? 'selected' : '' }}>
+                            <option
+                                value="failed"
+                                {{ request('status') === 'failed'
+                                ? 'selected'
+                                : '' }}>
+                                Failed
+                            </option>
+
+                            <option
+                                value="pending"
+                                {{ request('status') === 'pending'
+                                ? 'selected'
+                                : '' }}>
                                 Pending
                             </option>
 
-                            <option value="failed"
-                                {{ request('status') === 'failed' ? 'selected' : '' }}>
-                                Failed
+                            <option
+                                value="scheduled"
+                                {{ request('status') === 'scheduled'
+                                ? 'selected'
+                                : '' }}>
+                                Scheduled
+                            </option>
+
+                            <option
+                                value="cancelled"
+                                {{ request('status') === 'cancelled'
+                                ? 'selected'
+                                : '' }}>
+                                Cancelled
                             </option>
 
                         </select>
 
-                    </div>
 
-
-                    {{-- Target Type --}}
-                    <div class="filter-group">
-
-                        <label for="target_type">
-                            Target Type
-                        </label>
-
-                        <select name="target_type" id="target_type">
+                        <select name="target_type">
 
                             <option value="">
                                 All Targets
                             </option>
 
-                            <option value="all"
-                                {{ request('target_type') === 'all' ? 'selected' : '' }}>
+                            <option
+                                value="all"
+                                {{ request('target_type') === 'all'
+                                ? 'selected'
+                                : '' }}>
                                 All Users
                             </option>
 
-                            <option value="specific_user"
-                                {{ request('target_type') === 'specific_user' ? 'selected' : '' }}>
+                            <option
+                                value="specific_user"
+                                {{ request('target_type') === 'specific_user'
+                                ? 'selected'
+                                : '' }}>
                                 Specific User
                             </option>
 
-                            <option value="role_based"
-                                {{ request('target_type') === 'role_based' ? 'selected' : '' }}>
+                            <option
+                                value="role_based"
+                                {{ request('target_type') === 'role_based'
+                                ? 'selected'
+                                : '' }}>
                                 Role Based
                             </option>
 
                         </select>
 
-                    </div>
-
-
-                    {{-- From Date --}}
-                    <div class="filter-group">
-
-                        <label for="from_date">
-                            From Date
-                        </label>
 
                         <input
                             type="date"
-                            id="from_date"
                             name="from_date"
-                            value="{{ request('from_date') }}"
-                        >
+                            value="{{ request('from_date') }}">
 
-                    </div>
-
-
-                    {{-- To Date --}}
-                    <div class="filter-group">
-
-                        <label for="to_date">
-                            To Date
-                        </label>
 
                         <input
                             type="date"
-                            id="to_date"
                             name="to_date"
-                            value="{{ request('to_date') }}"
-                        >
-
-                    </div>
-
-                </div>
-
-
-                {{-- Second row --}}
-                <div class="filter-form"
-                     style="margin-top: 12px;">
-
-                    {{-- Creator --}}
-                    <div class="filter-group">
-
-                        <label for="created_by">
-                            Created By
-                        </label>
-
-                        <select name="created_by" id="created_by">
-
-                            <option value="">
-                                All Creators
-                            </option>
-
-                            @if(isset($creators))
-
-                                @foreach($creators as $creator)
-
-                                    <option
-                                        value="{{ $creator->id }}"
-                                        {{ (string) request('created_by') === (string) $creator->id ? 'selected' : '' }}
-                                    >
-                                        {{ $creator->name }}
-                                    </option>
-
-                                @endforeach
-
-                            @endif
-
-                        </select>
+                            value="{{ request('to_date') }}">
 
                     </div>
 
 
-                    {{-- Sort --}}
-                    <div class="filter-group">
+                    <div class="filter-buttons">
 
-                        <label for="sort">
-                            Sort
-                        </label>
-
-<select name="sort" id="sort">
-
-    <option value="latest"
-        {{ request('sort', 'latest') === 'latest' ? 'selected' : '' }}>
-        Newest First
-    </option>
-
-    <option value="oldest"
-        {{ request('sort') === 'oldest' ? 'selected' : '' }}>
-        Oldest First
-    </option>
-
-    <option value="most_sent"
-        {{ request('sort') === 'most_sent' ? 'selected' : '' }}>
-        Most Sent
-    </option>
-
-    <option value="most_failed"
-        {{ request('sort') === 'most_failed' ? 'selected' : '' }}>
-        Most Failed
-    </option>
-
-    <option value="scheduled"
-        {{ request('sort') === 'scheduled' ? 'selected' : '' }}>
-        Scheduled Date
-    </option>
-
-</select>
-
-                    </div>
-
-                </div>
-
-
-                {{-- Buttons --}}
-                <div class="filter-actions">
-
-                    <button type="submit"
+                        <button
+                            type="submit"
                             class="btn btn-primary">
-                        🔎 Search & Filter
+                            🔎 Search
+                        </button>
+
+
+                        <a
+                            href="{{ route('admin.notifications.history') }}"
+                            class="btn btn-secondary">
+                            Reset
+                        </a>
+
+
+                        <a
+                            href="{{ route('admin.notifications.export', request()->query()) }}"
+                            class="btn btn-success">
+                            📥 Export CSV
+                        </a>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+
+            {{-- TOOLBAR --}}
+
+            <div class="toolbar">
+
+                <div>
+
+                    <strong>
+                        {{ $notifications->total() }}
+                    </strong>
+
+                    notification(s) found.
+
+                </div>
+
+
+                <div class="bulk-actions">
+
+                    <button
+                        type="button"
+                        class="btn btn-danger"
+                        onclick="deleteSelected()">
+                        🗑️ Delete Selected
                     </button>
 
+                </div>
 
-                    <a href="{{ url('/admin/notifications/history') }}"
-                       class="btn btn-secondary">
-                        ♻️ Reset Filters
-                    </a>
+            </div>
+
+
+            {{-- BULK DELETE FORM --}}
+
+            <form
+                id="bulkDeleteForm"
+                method="POST"
+                action="{{ route('admin.notifications.bulk-delete') }}">
+
+                @csrf
+
+                @method('DELETE')
+
+
+                <div class="table-wrapper">
+
+                    <table>
+
+                        <thead>
+
+                            <tr>
+
+                                <th>
+                                    <input
+                                        type="checkbox"
+                                        class="checkbox"
+                                        id="selectAll"
+                                        onclick="toggleAll(this)">
+                                </th>
+
+                                <th>ID</th>
+
+                                <th>Notification</th>
+
+                                <th>Target</th>
+
+                                <th>Status</th>
+
+                                <th>Sent</th>
+
+                                <th>Failed</th>
+
+                                <th>Scheduled</th>
+
+                                <th>Created</th>
+
+                                <th>Actions</th>
+
+                            </tr>
+
+                        </thead>
+
+
+                        <tbody>
+
+                            @forelse($notifications as $notification)
+
+                            <tr>
+
+                                <td>
+
+                                    <input
+                                        type="checkbox"
+                                        class="checkbox notification-checkbox"
+                                        name="notification_ids[]"
+                                        value="{{ $notification->id }}">
+
+                                </td>
+
+
+                                <td>
+                                    #{{ $notification->id }}
+                                </td>
+
+
+                                <td>
+
+                                    <strong>
+                                        {{ $notification->title }}
+                                    </strong>
+
+                                    <div
+                                        style="
+                                            color:#6b7280;
+                                            margin-top:4px;
+                                            max-width:260px;
+                                        ">
+
+                                        {{ \Illuminate\Support\Str::limit(
+                                            $notification->body,
+                                            80
+                                        ) }}
+
+                                    </div>
+
+                                </td>
+
+
+                                <td>
+
+                                    {{ ucfirst(
+                                        str_replace(
+                                            '_',
+                                            ' ',
+                                            $notification->target_type
+                                        )
+                                    ) }}
+
+                                    @if($notification->target_value)
+
+                                    <div
+                                        style="
+                                                font-size:11px;
+                                                color:#6b7280;
+                                            ">
+
+                                        {{ $notification->target_value }}
+
+                                    </div>
+
+                                    @endif
+
+                                </td>
+
+
+                                <td>
+
+                                    @if($notification->status === 'sent')
+
+                                    <span class="badge sent">
+                                        Sent
+                                    </span>
+
+                                    @elseif($notification->status === 'failed')
+
+                                    <span class="badge failed">
+                                        Failed
+                                    </span>
+
+                                    @elseif($notification->status === 'pending')
+
+                                    <span class="badge pending">
+                                        Pending
+                                    </span>
+
+                                    @elseif($notification->status === 'scheduled')
+
+                                    <span class="badge scheduled">
+                                        Scheduled
+                                    </span>
+
+                                    @elseif($notification->status === 'cancelled')
+
+                                    <span class="badge cancelled">
+                                        Cancelled
+                                    </span>
+
+                                    @else
+
+                                    <span class="badge pending">
+                                        {{ ucfirst($notification->status) }}
+                                    </span>
+
+                                    @endif
+
+                                </td>
+
+
+                                <td>
+                                    {{ $notification->sent_count }}
+                                </td>
+
+
+                                <td>
+                                    {{ $notification->failed_count }}
+                                </td>
+
+
+                                <td>
+
+                                    @if($notification->scheduled_at)
+
+                                    {{ $notification->scheduled_at->format(
+                                            'M d, Y H:i'
+                                        ) }}
+
+                                    @else
+
+                                    -
+
+                                    @endif
+
+                                </td>
+
+
+                                <td>
+
+                                    {{ $notification->created_at->format(
+                                        'M d, Y H:i'
+                                    ) }}
+
+                                </td>
+
+
+                                <td>
+
+                                    <div class="actions">
+
+                                        <a
+                                            href="{{ route(
+                                                'admin.notifications.show',
+                                                $notification
+                                            ) }}"
+                                            class="btn btn-primary">
+                                            View
+                                        </a>
+
+
+                                        {{-- DUPLICATE --}}
+
+                                        <form
+                                            method="POST"
+                                            action="{{ route(
+                                                'admin.notifications.duplicate',
+                                                $notification
+                                            ) }}">
+
+                                            @csrf
+
+                                            <button
+                                                type="submit"
+                                                class="btn btn-purple">
+                                                📋 Duplicate
+                                            </button>
+
+                                        </form>
+
+
+                                        {{-- CANCEL --}}
+
+                                        @if(
+                                        $notification->status === 'scheduled'
+                                        )
+
+                                        <form
+                                            method="POST"
+                                            action="{{ route(
+                                                    'admin.notifications.cancel',
+                                                    $notification
+                                                ) }}">
+
+                                            @csrf
+
+                                            <button
+                                                type="submit"
+                                                class="btn btn-warning"
+                                                onclick="
+                                                        return confirm(
+                                                            'Cancel this scheduled notification?'
+                                                        )
+                                                    ">
+                                                🛑 Cancel
+                                            </button>
+
+                                        </form>
+
+                                        @endif
+
+                                    </div>
+
+                                </td>
+
+                            </tr>
+
+                            @empty
+
+                            <tr>
+
+                                <td
+                                    colspan="10"
+                                    style="
+                                        text-align:center;
+                                        padding:40px;
+                                        color:#6b7280;
+                                    ">
+
+                                    No notifications found.
+
+                                </td>
+
+                            </tr>
+
+                            @endforelse
+
+                        </tbody>
+
+                    </table>
 
                 </div>
 
             </form>
 
+
+            {{-- PAGINATION --}}
+
+            <div class="pagination">
+
+                {{ $notifications->links() }}
+
+            </div>
+
+
         </div>
-
-
-        {{-- Filter Summary --}}
-        @if(
-            request()->filled('search') ||
-            request()->filled('status') ||
-            request()->filled('target_type') ||
-            request()->filled('created_by') ||
-            request()->filled('from_date') ||
-            request()->filled('to_date')
-        )
-
-            <div class="filter-summary">
-
-                Showing
-                <strong>{{ $notifications->total() }}</strong>
-                notification(s) matching your filters.
-
-                @if(request('search'))
-                    Search:
-                    <strong>"{{ request('search') }}"</strong>
-                @endif
-
-            </div>
-
-        @endif
-
-
-        {{-- Notification Table --}}
-        @if($notifications->count() > 0)
-
-            <table>
-
-                <thead>
-
-                    <tr>
-
-                        <th>ID</th>
-
-                        <th>Title</th>
-
-                        <th>Target</th>
-
-                        <th>Sent</th>
-
-                        <th>Failed</th>
-
-                        <th>Status</th>
-
-                        <th>Created By</th>
-
-                        <th>Scheduled</th>
-
-                        <th>Created</th>
-
-                        <th>Actions</th>
-
-                    </tr>
-
-                </thead>
-
-
-                <tbody>
-
-                    @foreach($notifications as $notif)
-
-                        <tr>
-
-                            {{-- ID --}}
-                            <td>
-                                #{{ $notif->id }}
-                            </td>
-
-
-                            {{-- Title --}}
-                            <td>
-
-                                <strong>
-                                    {{ Str::limit($notif->title, 40) }}
-                                </strong>
-
-                                @if($notif->body)
-
-                                    <div style="
-                                        color:#888;
-                                        font-size:11px;
-                                        margin-top:4px;
-                                    ">
-                                        {{ Str::limit($notif->body, 50) }}
-                                    </div>
-
-                                @endif
-
-                            </td>
-
-
-                            {{-- Target --}}
-                            <td>
-
-                                @if($notif->target_type === 'all')
-
-                                    <span class="badge badge-info">
-                                        All Users
-                                    </span>
-
-                                @elseif($notif->target_type === 'specific_user')
-
-                                    <span class="badge badge-secondary">
-                                        User #{{ $notif->target_value }}
-                                    </span>
-
-                                @elseif($notif->target_type === 'role_based')
-
-                                    <span class="badge badge-secondary">
-                                        Role: {{ $notif->target_value }}
-                                    </span>
-
-                                @else
-
-                                    {{ ucfirst(str_replace('_', ' ', $notif->target_type)) }}
-
-                                @endif
-
-                            </td>
-
-
-                            {{-- Sent --}}
-                            <td>
-
-                                <span class="badge badge-success">
-                                    {{ $notif->sent_count }}
-                                </span>
-
-                            </td>
-
-
-                            {{-- Failed --}}
-                            <td>
-
-                                <span class="badge badge-danger">
-                                    {{ $notif->failed_count }}
-                                </span>
-
-                            </td>
-
-
-                            {{-- Status --}}
-                            <td>
-
-                                @if($notif->status === 'sent')
-
-                                    <span class="badge badge-success">
-                                        Sent
-                                    </span>
-
-                                @elseif($notif->status === 'pending')
-
-                                    <span class="badge badge-warning">
-                                        Pending
-                                    </span>
-
-                                @elseif($notif->status === 'failed')
-
-                                    <span class="badge badge-danger">
-                                        Failed
-                                    </span>
-
-                                @elseif($notif->status === 'processing')
-
-                                    <span class="badge badge-info">
-                                        Processing
-                                    </span>
-
-                                @else
-
-                                    <span class="badge badge-secondary">
-                                        {{ ucfirst($notif->status) }}
-                                    </span>
-
-                                @endif
-
-                            </td>
-
-
-                            {{-- Created By --}}
-                            <td>
-
-                                {{ $notif->creator?->name ?? 'System' }}
-
-                            </td>
-
-
-                            {{-- Scheduled At --}}
-                            <td>
-
-                                @if($notif->scheduled_at)
-
-                                    <span class="badge badge-info">
-
-                                        {{ $notif->scheduled_at->format('M d, Y H:i') }}
-
-                                    </span>
-
-                                @else
-
-                                    <span style="color:#999;">
-                                        Immediate
-                                    </span>
-
-                                @endif
-
-                            </td>
-
-
-                            {{-- Created At --}}
-                            <td>
-
-                                {{ $notif->created_at->format('M d, Y H:i') }}
-
-                            </td>
-
-
-                            {{-- Actions --}}
-                            <td style="white-space: nowrap;">
-
-                                <a
-                                    href="{{ url('/admin/notifications/' . $notif->id) }}"
-                                    class="btn btn-primary btn-sm"
-                                >
-                                    View
-                                </a>
-
-
-                                @if($notif->failed_count > 0)
-
-                                    <form
-                                        method="POST"
-                                        action="{{ url('/admin/notifications/' . $notif->id . '/resend') }}"
-                                        style="display:inline;"
-                                    >
-
-                                        @csrf
-
-                                        @method('POST')
-
-                                        <button
-                                            type="submit"
-                                            class="btn btn-success btn-sm"
-                                            onclick="return confirm('Resend failed notifications?')"
-                                        >
-                                            Resend
-                                        </button>
-
-                                    </form>
-
-                                @endif
-
-                            </td>
-
-                        </tr>
-
-                    @endforeach
-
-                </tbody>
-
-            </table>
-
-
-            {{-- Pagination --}}
-            <div class="pagination-wrapper">
-
-                {{ $notifications->appends(request()->query())->links() }}
-
-            </div>
-
-
-        @else
-
-            {{-- Empty State --}}
-            <div class="empty-state">
-
-                <h3>
-                    No Notifications Found
-                </h3>
-
-                <p>
-                    No notifications match your current search or filter criteria.
-                </p>
-
-                <br>
-
-                <a
-                    href="{{ url('/admin/notifications/history') }}"
-                    class="btn btn-secondary"
-                >
-                    Reset Filters
-                </a>
-
-            </div>
-
-        @endif
 
     </div>
 
-</div>
+
+    <script>
+        /*
+    |--------------------------------------------------------------------------
+    | Select All
+    |--------------------------------------------------------------------------
+    */
+
+        function toggleAll(source) {
+            const checkboxes =
+                document.querySelectorAll(
+                    '.notification-checkbox'
+                );
+
+
+            checkboxes.forEach(
+                function(checkbox) {
+
+                    checkbox.checked =
+                        source.checked;
+
+                }
+            );
+        }
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | Bulk Delete
+        |--------------------------------------------------------------------------
+        */
+
+        function deleteSelected() {
+            const selected =
+                document.querySelectorAll(
+                    '.notification-checkbox:checked'
+                );
+
+
+            if (selected.length === 0) {
+
+                alert(
+                    'Please select at least one notification.'
+                );
+
+                return;
+            }
+
+
+            const confirmed =
+                confirm(
+                    'Are you sure you want to delete ' +
+                    selected.length +
+                    ' selected notification(s)?'
+                );
+
+
+            if (!confirmed) {
+                return;
+            }
+
+
+            document
+                .getElementById('bulkDeleteForm')
+                .submit();
+        }
+    </script>
 
 </body>
+
 </html>
