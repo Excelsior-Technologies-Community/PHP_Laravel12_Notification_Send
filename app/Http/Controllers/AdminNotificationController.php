@@ -9,6 +9,8 @@ use App\Models\UserNotificationPreference;
 use App\Services\FirebaseService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminNotificationController extends Controller
 {
@@ -34,12 +36,18 @@ class AdminNotificationController extends Controller
     {
         $request->validate([
             'title' => 'required|string|max:255',
+
             'body' => 'required|string',
+
             'image_url' => 'nullable|url',
 
             'target_type' => 'required|in:all,specific_user,role_based',
 
-            'target_value' => 'nullable|string',
+            'target_value' => [
+                'nullable',
+                'string',
+                'required_unless:target_type,all',
+            ],
 
             'click_action' => 'nullable|string',
 
@@ -116,8 +124,8 @@ class AdminNotificationController extends Controller
             return back()->with(
                 'success',
                 'Notification scheduled successfully for '
-                . $notification->scheduled_at->format('M d, Y h:i A')
-                . '.'
+                    . $notification->scheduled_at->format('M d, Y h:i A')
+                    . '.'
             );
         }
 
@@ -154,6 +162,7 @@ class AdminNotificationController extends Controller
 
         $notification->update([
             'status' => 'pending',
+
             'started_at' => now(),
         ]);
 
@@ -230,7 +239,6 @@ class AdminNotificationController extends Controller
                     $status = 'failed';
 
                     $failedCount++;
-
                 } else {
 
                     $status = 'sent';
@@ -249,11 +257,10 @@ class AdminNotificationController extends Controller
                     'fcm_response' => json_encode($result),
 
                     'delivered_at' =>
-                        $status === 'sent'
-                            ? now()
-                            : null,
+                    $status === 'sent'
+                        ? now()
+                        : null,
                 ]);
-
             } catch (\Throwable $e) {
 
                 $failedCount++;
@@ -267,7 +274,7 @@ class AdminNotificationController extends Controller
                     'status' => 'failed',
 
                     'fcm_response' =>
-                        $e->getMessage(),
+                    $e->getMessage(),
 
                     'delivered_at' => null,
                 ]);
@@ -277,14 +284,14 @@ class AdminNotificationController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | Update Notification Statistics
+        | Final Status
         |--------------------------------------------------------------------------
         */
 
         $status =
             $failedCount > 0 && $sentCount === 0
-                ? 'failed'
-                : 'sent';
+            ? 'failed'
+            : 'sent';
 
 
         $notification->update([
@@ -308,208 +315,531 @@ class AdminNotificationController extends Controller
 
     /*
     |--------------------------------------------------------------------------
-    | Notification History + Advanced Search
+    | Notification History
     |--------------------------------------------------------------------------
     */
 
- public function history(Request $request)
-{
-    $query = Notification::with('creator');
+    public function history(Request $request)
+    {
+        $query = Notification::with('creator');
 
-    /*
+        /*
     |--------------------------------------------------------------------------
     | Search
     |--------------------------------------------------------------------------
     */
 
-    if ($request->filled('search')) {
+        if ($request->filled('search')) {
 
-        $search = $request->search;
+            $search = trim($request->search);
 
-        $query->where(function ($q) use ($search) {
+            $query->where(function ($q) use ($search) {
 
-            $q->where('title', 'like', "%{$search}%")
-                ->orWhere('body', 'like', "%{$search}%");
-        });
-    }
+                $q->where('title', 'like', "%{$search}%")
+                    ->orWhere('body', 'like', "%{$search}%");
+            });
+        }
 
-
-    /*
+        /*
     |--------------------------------------------------------------------------
     | Status Filter
     |--------------------------------------------------------------------------
     */
 
-    if ($request->filled('status')) {
+        if ($request->filled('status')) {
 
-        $query->where(
-            'status',
-            $request->status
-        );
-    }
+            $query->where(
+                'status',
+                $request->status
+            );
+        }
 
-
-    /*
+        /*
     |--------------------------------------------------------------------------
     | Target Type Filter
     |--------------------------------------------------------------------------
     */
 
-    if ($request->filled('target_type')) {
+        if ($request->filled('target_type')) {
 
-        $query->where(
-            'target_type',
-            $request->target_type
-        );
-    }
+            $query->where(
+                'target_type',
+                $request->target_type
+            );
+        }
 
-
-    /*
+        /*
     |--------------------------------------------------------------------------
     | Created By Filter
     |--------------------------------------------------------------------------
     */
 
-    if ($request->filled('created_by')) {
+        if ($request->filled('created_by')) {
 
-        $query->where(
-            'created_by',
-            $request->created_by
-        );
-    }
+            $query->where(
+                'created_by',
+                $request->created_by
+            );
+        }
 
-
-    /*
+        /*
     |--------------------------------------------------------------------------
     | From Date
     |--------------------------------------------------------------------------
     */
 
-    if ($request->filled('from_date')) {
+        if ($request->filled('from_date')) {
 
-        $query->whereDate(
-            'created_at',
-            '>=',
-            $request->from_date
-        );
-    }
+            $query->whereDate(
+                'created_at',
+                '>=',
+                $request->from_date
+            );
+        }
 
-
-    /*
+        /*
     |--------------------------------------------------------------------------
     | To Date
     |--------------------------------------------------------------------------
     */
 
-    if ($request->filled('to_date')) {
+        if ($request->filled('to_date')) {
 
-        $query->whereDate(
-            'created_at',
-            '<=',
-            $request->to_date
+            $query->whereDate(
+                'created_at',
+                '<=',
+                $request->to_date
+            );
+        }
+
+        /*
+    |--------------------------------------------------------------------------
+    | Sorting
+    |--------------------------------------------------------------------------
+    */
+
+        $sort = $request->get('sort', 'id_asc');
+
+        switch ($sort) {
+
+            case 'id_desc':
+
+                $query->orderBy('id', 'desc');
+
+                break;
+
+            case 'oldest':
+
+                $query->orderBy('created_at', 'asc');
+
+                break;
+
+            case 'most_sent':
+
+                $query->orderBy('sent_count', 'desc');
+
+                break;
+
+            case 'most_failed':
+
+                $query->orderBy('failed_count', 'desc');
+
+                break;
+
+            case 'scheduled':
+
+                $query->orderBy('scheduled_at', 'asc');
+
+                break;
+
+            case 'latest':
+
+                $query->orderBy('created_at', 'desc');
+
+                break;
+
+            case 'id_asc':
+            default:
+
+                $query->orderBy('id', 'asc');
+
+                break;
+        }
+
+        /*
+    |--------------------------------------------------------------------------
+    | Pagination
+    |--------------------------------------------------------------------------
+    */
+
+        $notifications = $query
+            ->paginate(5)
+            ->withQueryString();
+
+        /*
+    |--------------------------------------------------------------------------
+    | Admin Users
+    |--------------------------------------------------------------------------
+    */
+
+        $creators = User::where(
+            'role',
+            'admin'
+        )
+            ->orderBy('name', 'asc')
+            ->get();
+
+        return view(
+            'admin.notifications.history',
+            compact(
+                'notifications',
+                'creators'
+            )
         );
     }
 
 
     /*
     |--------------------------------------------------------------------------
-    | Sorting
+    | 1. CANCEL SCHEDULED NOTIFICATION
     |--------------------------------------------------------------------------
     */
 
-    $sort = $request->get(
-        'sort',
-        'latest'
-    );
+    public function cancel(Notification $notification)
+    {
+        if ($notification->status !== 'scheduled') {
 
-    switch ($sort) {
-
-        case 'oldest':
-
-            $query->orderBy(
-                'created_at',
-                'asc'
+            return back()->with(
+                'error',
+                'Only scheduled notifications can be cancelled.'
             );
+        }
 
-            break;
 
+        if (
+            $notification->scheduled_at &&
+            $notification->scheduled_at->isPast()
+        ) {
 
-        case 'most_sent':
-
-            $query->orderBy(
-                'sent_count',
-                'desc'
+            return back()->with(
+                'error',
+                'This notification is already due for processing and cannot be cancelled.'
             );
-
-            break;
-
-
-        case 'most_failed':
-
-            $query->orderBy(
-                'failed_count',
-                'desc'
-            );
-
-            break;
+        }
 
 
-        case 'scheduled':
-
-            $query->orderBy(
-                'scheduled_at',
-                'asc'
-            );
-
-            break;
+        $notification->update([
+            'status' => 'cancelled',
+        ]);
 
 
-        case 'latest':
-
-        default:
-
-            $query->orderBy(
-                'created_at',
-                'desc'
-            );
-
-            break;
+        return back()->with(
+            'success',
+            "Notification #{$notification->id} cancelled successfully."
+        );
     }
 
 
     /*
     |--------------------------------------------------------------------------
-    | Pagination
+    | 2. DUPLICATE NOTIFICATION
     |--------------------------------------------------------------------------
     */
 
-    $notifications = $query
-        ->paginate(20)
-        ->withQueryString();
+    public function duplicate(Notification $notification)
+    {
+        session()->put(
+            'duplicate_notification',
+            [
+                'title' => $notification->title,
+
+                'body' => $notification->body,
+
+                'image_url' => $notification->image_url,
+
+                'target_type' => $notification->target_type,
+
+                'target_value' => $notification->target_value,
+
+                'click_action' => $notification->click_action,
+
+                'action_buttons' =>
+                $notification->action_buttons
+                    ? json_encode(
+                        $notification->action_buttons,
+                        JSON_PRETTY_PRINT
+                    )
+                    : '',
+
+                'data_payload' =>
+                $notification->data_payload
+                    ? json_encode(
+                        $notification->data_payload,
+                        JSON_PRETTY_PRINT
+                    )
+                    : '',
+            ]
+        );
+
+
+        return redirect()
+            ->route('admin.notifications.send')
+            ->with(
+                'success',
+                "Notification #{$notification->id} copied. Review the details and send it."
+            );
+    }
 
 
     /*
     |--------------------------------------------------------------------------
-    | Admin Users
+    | 3. EXPORT NOTIFICATION HISTORY CSV
     |--------------------------------------------------------------------------
     */
 
-    $creators = User::where(
-        'role',
-        'admin'
-    )
-    ->orderBy('name')
-    ->get();
+    public function exportCsv(Request $request): StreamedResponse
+    {
+        $query = Notification::with('creator');
 
 
-    return view(
-        'admin.notifications.history',
-        compact(
-            'notifications',
-            'creators'
-        )
-    );
-}
+        /*
+        |--------------------------------------------------------------------------
+        | Same Filters As History
+        |--------------------------------------------------------------------------
+        */
+
+        if ($request->filled('search')) {
+
+            $search = $request->search;
+
+            $query->where(function ($q) use ($search) {
+
+                $q->where(
+                    'title',
+                    'like',
+                    "%{$search}%"
+                )
+
+                    ->orWhere(
+                        'body',
+                        'like',
+                        "%{$search}%"
+                    );
+            });
+        }
+
+
+        if ($request->filled('status')) {
+
+            $query->where(
+                'status',
+                $request->status
+            );
+        }
+
+
+        if ($request->filled('target_type')) {
+
+            $query->where(
+                'target_type',
+                $request->target_type
+            );
+        }
+
+
+        if ($request->filled('created_by')) {
+
+            $query->where(
+                'created_by',
+                $request->created_by
+            );
+        }
+
+
+        if ($request->filled('from_date')) {
+
+            $query->whereDate(
+                'created_at',
+                '>=',
+                $request->from_date
+            );
+        }
+
+
+        if ($request->filled('to_date')) {
+
+            $query->whereDate(
+                'created_at',
+                '<=',
+                $request->to_date
+            );
+        }
+
+
+        $query->orderByDesc('created_at');
+
+
+        $filename =
+            'notification-history-'
+            . now()->format('Y-m-d-H-i-s')
+            . '.csv';
+
+
+        return response()->streamDownload(
+            function () use ($query) {
+
+                $handle = fopen(
+                    'php://output',
+                    'w'
+                );
+
+
+                /*
+                |--------------------------------------------------------------------------
+                | CSV Header
+                |--------------------------------------------------------------------------
+                */
+
+                fputcsv(
+                    $handle,
+                    [
+                        'ID',
+                        'Title',
+                        'Body',
+                        'Target Type',
+                        'Target Value',
+                        'Status',
+                        'Sent Count',
+                        'Failed Count',
+                        'Read Count',
+                        'Created By',
+                        'Scheduled At',
+                        'Sent At',
+                        'Created At',
+                    ]
+                );
+
+
+                /*
+                |--------------------------------------------------------------------------
+                | CSV Rows
+                |--------------------------------------------------------------------------
+                */
+
+                $query->chunkById(
+                    500,
+                    function ($notifications) use ($handle) {
+
+                        foreach ($notifications as $notification) {
+
+                            fputcsv(
+                                $handle,
+                                [
+                                    $notification->id,
+
+                                    $notification->title,
+
+                                    $notification->body,
+
+                                    $notification->target_type,
+
+                                    $notification->target_value,
+
+                                    $notification->status,
+
+                                    $notification->sent_count,
+
+                                    $notification->failed_count,
+
+                                    $notification->read_count,
+
+                                    $notification->creator?->name
+                                        ?? 'System',
+
+                                    $notification->scheduled_at
+                                        ?->format('Y-m-d H:i:s'),
+
+                                    $notification->sent_at
+                                        ?->format('Y-m-d H:i:s'),
+
+                                    $notification->created_at
+                                        ?->format('Y-m-d H:i:s'),
+                                ]
+                            );
+                        }
+                    }
+                );
+
+
+                fclose($handle);
+            },
+            $filename,
+            [
+                'Content-Type' =>
+                'text/csv; charset=UTF-8',
+            ]
+        );
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | 4. BULK DELETE NOTIFICATIONS
+    |--------------------------------------------------------------------------
+    */
+
+    public function bulkDelete(Request $request)
+    {
+        $validated = $request->validate([
+            'notification_ids' => [
+                'required',
+                'array',
+                'min:1',
+            ],
+
+            'notification_ids.*' => [
+                'integer',
+                'exists:notifications,id',
+            ],
+        ]);
+
+
+        $ids = $validated['notification_ids'];
+
+
+        DB::transaction(function () use ($ids) {
+
+            /*
+            |--------------------------------------------------------------------------
+            | Delete Delivery Logs First
+            |--------------------------------------------------------------------------
+            */
+
+            NotificationLog::whereIn(
+                'notification_id',
+                $ids
+            )->delete();
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | Delete Notifications
+            |--------------------------------------------------------------------------
+            */
+
+            Notification::whereIn(
+                'id',
+                $ids
+            )->delete();
+        });
+
+
+        return back()->with(
+            'success',
+            count($ids)
+                . ' notification(s) deleted successfully.'
+        );
+    }
 
 
     /*
@@ -522,7 +852,8 @@ class AdminNotificationController extends Controller
     {
         $totalSent =
             Notification::where('status', 'sent')
-                ->sum('sent_count');
+            ->sum('sent_count');
+
 
         $totalFailed =
             Notification::whereIn(
@@ -531,9 +862,11 @@ class AdminNotificationController extends Controller
             )
             ->sum('failed_count');
 
+
         $totalRead =
             Notification::where('status', 'sent')
-                ->sum('read_count');
+            ->sum('read_count');
+
 
         $totalNotifications =
             Notification::count();
@@ -591,7 +924,9 @@ class AdminNotificationController extends Controller
     {
         $user = Auth::user();
 
+
         if (!$user) {
+
             return redirect()->route('login');
         }
 
@@ -618,10 +953,10 @@ class AdminNotificationController extends Controller
 
         $request->validate([
             'notification_type' =>
-                'required|string',
+            'required|string',
 
             'is_enabled' =>
-                'required|boolean',
+            'required|boolean',
         ]);
 
 
@@ -630,11 +965,11 @@ class AdminNotificationController extends Controller
                 'user_id' => Auth::id(),
 
                 'notification_type' =>
-                    $request->notification_type,
+                $request->notification_type,
             ],
             [
                 'is_enabled' =>
-                    $request->is_enabled,
+                $request->is_enabled,
             ]
         );
 
@@ -686,24 +1021,24 @@ class AdminNotificationController extends Controller
 
         $failedLogs =
             $notification
-                ->logs()
-                ->where('status', 'failed')
-                ->where('user_id', '!=', 0)
-                ->get();
+            ->logs()
+            ->where('status', 'failed')
+            ->where('user_id', '!=', 0)
+            ->get();
 
 
         $options = [
             'image' =>
-                $notification->image_url,
+            $notification->image_url,
 
             'click_action' =>
-                $notification->click_action,
+            $notification->click_action,
 
             'data' =>
-                $notification->data_payload ?? [],
+            $notification->data_payload ?? [],
 
             'action_buttons' =>
-                $notification->action_buttons ?? [],
+            $notification->action_buttons ?? [],
         ];
 
 
@@ -739,31 +1074,30 @@ class AdminNotificationController extends Controller
 
                 $log->update([
                     'status' =>
-                        $success
-                            ? 'sent'
-                            : 'failed',
+                    $success
+                        ? 'sent'
+                        : 'failed',
 
                     'fcm_response' =>
-                        json_encode($result),
+                    json_encode($result),
 
                     'delivered_at' =>
-                        $success
-                            ? now()
-                            : null,
+                    $success
+                        ? now()
+                        : null,
                 ]);
 
 
                 if ($success) {
                     $resentCount++;
                 }
-
             } catch (\Throwable $e) {
 
                 $log->update([
                     'status' => 'failed',
 
                     'fcm_response' =>
-                        $e->getMessage(),
+                    $e->getMessage(),
 
                     'delivered_at' => null,
                 ]);
@@ -773,15 +1107,15 @@ class AdminNotificationController extends Controller
 
         $notification->update([
             'sent_count' =>
-                $notification->sent_count
+            $notification->sent_count
                 + $resentCount,
 
             'failed_count' =>
-                max(
-                    0,
-                    $notification->failed_count
+            max(
+                0,
+                $notification->failed_count
                     - $resentCount
-                ),
+            ),
         ]);
 
 
@@ -806,34 +1140,34 @@ class AdminNotificationController extends Controller
         return match ($targetType) {
 
             'all' =>
-                User::whereNotNull(
-                    'fcm_token'
-                )->get(),
+            User::whereNotNull(
+                'fcm_token'
+            )->get(),
 
             'specific_user' =>
-                User::where(
-                    'id',
-                    $targetValue
-                )
+            User::where(
+                'id',
+                $targetValue
+            )
                 ->whereNotNull(
                     'fcm_token'
                 )
                 ->get(),
 
             'role_based' =>
-                User::where(
-                    'role',
-                    $targetValue
-                )
+            User::where(
+                'role',
+                $targetValue
+            )
                 ->whereNotNull(
                     'fcm_token'
                 )
                 ->get(),
 
             default =>
-                User::whereNotNull(
-                    'fcm_token'
-                )->get(),
+            User::whereNotNull(
+                'fcm_token'
+            )->get(),
         };
     }
 }
